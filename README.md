@@ -42,7 +42,7 @@ Mở `http://localhost:5173`.
 | Tên | Ý nghĩa |
 |---|---|
 | `VITE_CLIENT_KEY` | Client Key của Circle (bắt đầu bằng `TEST_CLIENT_KEY:`), dùng cho đăng nhập Passkey. Không có key thì ứng dụng vẫn chạy với ví trình duyệt. |
-| `VITE_CLIENT_URL` | `https://modular-sdk.circle.com/v1/rpc/w3s/buidl` |
+| `VITE_CLIENT_URL` | Tùy chọn. Mặc định `https://modular-sdk.circle.com/v1/rpc/w3s/buidl`, không cần đặt. |
 
 Client Key là khóa công khai chạy trong trình duyệt, nhưng chỉ hoạt động với đúng tên miền bạn đăng ký. Không đưa khóa bí mật (API key, entity secret, private key) vào biến `VITE_`.
 
@@ -63,7 +63,7 @@ Mỗi tên miền cần cặp Allowed Domain và Passkey Domain của chính nó
    - Framework Preset: **Vite**
    - Build Command: `bun run build`
    - Output Directory: `dist`
-4. Trong **Environment Variables** thêm `VITE_CLIENT_KEY` (key tạo cho tên miền Vercel) và `VITE_CLIENT_URL`. Sau khi đổi biến, phải **Redeploy**.
+4. Trong **Environment Variables** thêm `VITE_CLIENT_KEY` (key tạo cho tên miền Vercel). Sau khi đổi biến, phải **Redeploy**.
 5. Thêm tên miền Vercel vào Allowed Domain và Passkey Domain trong Circle Console.
 6. File `vercel.json` đã có sẵn để đường dẫn `/pay` mở được khi truy cập thẳng.
 

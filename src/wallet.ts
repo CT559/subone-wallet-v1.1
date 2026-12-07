@@ -20,7 +20,9 @@ import type { P256Credential, SmartAccount } from 'viem/account-abstraction'
 const CRED_KEY = 'subone_passkey_credential'
 
 const clientKey = (import.meta.env.VITE_CLIENT_KEY as string | undefined) ?? ''
-const clientUrl = (import.meta.env.VITE_CLIENT_URL as string | undefined) ?? ''
+// The Circle Modular Wallets endpoint is a fixed public URL; the env var only overrides it.
+const DEFAULT_CLIENT_URL = 'https://modular-sdk.circle.com/v1/rpc/w3s/buidl'
+const clientUrl = (import.meta.env.VITE_CLIENT_URL as string | undefined) || DEFAULT_CLIENT_URL
 
 export const isPasskeyConfigured = clientKey.length > 0 && clientUrl.length > 0
 
