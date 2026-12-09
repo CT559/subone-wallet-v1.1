@@ -14,6 +14,9 @@ Nhận thanh toán quốc tế bằng USDC trên Arc. Client trả vào escrow t
 - **Trang thanh toán cho client** (`/pay`): xem hóa đơn, kết nối ví, khóa USDC vào escrow (Passkey chỉ cần một lần xác nhận).
 - **Escrow**: client khóa USDC, freelancer đánh dấu hoàn thành, client release; tự release khi hết hạn; tranh chấp qua arbiter; nếu arbiter vắng mặt, sau 60 ngày ai cũng có thể chia 50/50.
 - **Rút tiền chờ xử lý (claim)**: nếu một khoản không chuyển thẳng được tới ví, tiền được giữ để rút sau.
+- **Đếm ngược tự release** trên mỗi job, kèm cảnh báo cho client khi sắp hết hạn tranh chấp.
+- **Xuất hóa đơn** (in hoặc lưu PDF) cho job đã release.
+- **Thông báo thời gian thực** khi client thanh toán, hoàn thành, release, tranh chấp.
 - **Gửi USDC**, **lịch sử giao dịch**, giao diện **tiếng Việt / tiếng Anh**, chế độ sáng / tối.
 - **Rút VND**: hướng dẫn qua Dragon Lab MIMO (sandbox Đà Nẵng).
 
@@ -72,7 +75,7 @@ Mỗi tên miền cần cặp Allowed Domain và Passkey Domain của chính nó
 `SubOneEscrow` trên Arc Testnet:
 
 - Địa chỉ: `0x31c7a4623d8011c3ac61173e82dc97fc323c06ad`
-- [Xem trên ArcScan](https://explorer.testnet.arc.io/address/0x31c7a4623d8011c3ac61173e82dc97fc323c06ad)
+- [Xem trên ArcScan](https://explorer.testnet.arc.io/address/0x31c7a4623d8011c3ac61173e82dc97fc323c06ad) (mã nguồn đã được xác minh)
 - Phí escrow 0.5% (tối đa 2%), chốt tại thời điểm tạo job. Tự release từ 1 đến 90 ngày (mặc định 30).
 - Owner, arbiter và feeRecipient đều là một ví duy nhất trên testnet. Trước mainnet cần chuyển owner sang ví đa chữ ký và tách vai trò.
 

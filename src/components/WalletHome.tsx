@@ -2,7 +2,7 @@
  * WalletHome — màn hình chính sau khi kết nối ví.
  * Dùng wagmi useBalance + useDisconnect + i18n + theme toggle.
  */
-import { useState, useEffect } from 'react'
+import { Suspense, lazy, useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useBalance, useBlockNumber } from 'wagmi'
 import {
@@ -14,15 +14,17 @@ import { buildAddressExplorerUrl, getUsdc } from '@/onchain-facts'
 import { formatUsdc } from '@/onchain-money'
 import { useT, useLang, useTheme, type Lang } from '@/i18n'
 import { useActiveWallet } from '@/lib/activeWallet'
-import { isRecoveryEnabled } from '@/wallet'
+import { isRecoveryEnabled } from '@/lib/passkeyStore'
 import { useJobNotifications } from '@/hooks/useJobNotifications'
 
-import SendSheet from './SendSheet'
-import ReceiveSheet from './ReceiveSheet'
-import OffRampSheet from './OffRampSheet'
-import EscrowDashboard from './EscrowDashboard'
 import TxHistory from './TxHistory'
-import RecoverySheet from './RecoverySheet'
+import { useEverOpen } from '@/hooks/useEverOpen'
+
+const SendSheet = lazy(() => import('./SendSheet'))
+const ReceiveSheet = lazy(() => import('./ReceiveSheet'))
+const OffRampSheet = lazy(() => import('./OffRampSheet'))
+const EscrowDashboard = lazy(() => import('./EscrowDashboard'))
+const RecoverySheet = lazy(() => import('./RecoverySheet'))
 
 const ARC_CHAIN_ID = 5042002
 const spectral = 'linear-gradient(90deg,#5fbeff,#af8ff4,#f05c6b,#ffcd83,#7ef1b3)'
@@ -44,6 +46,10 @@ export default function WalletHome({ address }: Props) {
   const [showReceive, setShowReceive] = useState(false)
   const [showOffRamp, setShowOffRamp] = useState(false)
   const [showRecovery, setShowRecovery] = useState(false)
+  const everSend = useEverOpen(showSend)
+  const everReceive = useEverOpen(showReceive)
+  const everOffRamp = useEverOpen(showOffRamp)
+  const everRecovery = useEverOpen(showRecovery)
   const [recoveryOn, setRecoveryOn] = useState(() => isRecoveryEnabled(address))
 
   const liveStatus = useJobNotifications(address)
@@ -80,13 +86,12 @@ export default function WalletHome({ address }: Props) {
       <div className="px-4 pt-5 pb-2 flex items-center justify-between max-w-md mx-auto w-full">
         {/* Left: logo + address */}
         <div className="flex items-center gap-2.5">
-          <div className="w-11 h-11 rounded-2xl overflow-hidden flex-shrink-0 shadow-md"
-            style={{ background: 'var(--accent-gradient)', padding: '1.5px' }}>
-            <div className="w-full h-full rounded-2xl overflow-hidden bg-white flex items-center justify-center">
-              <img src="/Logo-SubOne.png" alt="SubOne"
-                className="w-full h-full object-contain"
-                onError={e => { (e.currentTarget).style.display = 'none' }} />
-            </div>
+          <div className="w-11 h-11 relative rounded-2xl overflow-hidden flex-shrink-0 shadow-md flex items-center justify-center"
+            style={{ background: 'var(--accent-gradient)' }}>
+            <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-sm display" aria-hidden="true">S1</span>
+            <img src="/logo-icon.png" alt="SubOne" width={44} height={44}
+              className="relative w-full h-full object-cover"
+              onError={e => { (e.currentTarget).style.display = 'none' }} />
           </div>
           <div>
             <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
@@ -238,27 +243,37 @@ export default function WalletHome({ address }: Props) {
       {/* Content */}
       <div className="flex-1 px-4 mt-3 pb-8 max-w-md mx-auto w-full">
         {tab === 'wallet' && <TxHistory address={address} chainId={ARC_CHAIN_ID} />}
-        {tab === 'escrow' && <EscrowDashboard address={address} />}
+        {tab === 'escrow' && (
+          <Suspense fallback={<div className="h-24 rounded-2xl animate-pulse" style={{ background: 'var(--surface-muted)' }} />}>
+            <EscrowDashboard address={address} />
+          </Suspense>
+        )}
       </div>
 
-      {/* Sheets */}
-      <SendSheet
-        open={showSend}
-        onClose={() => setShowSend(false)}
-        address={address}
-        balance={balance}
-        onSuccess={() => { void refetch() }}
-      />
-      <ReceiveSheet
-        open={showReceive}
-        onClose={() => setShowReceive(false)}
-        address={address}
-        displayName={displayName}
-      />
-      <OffRampSheet open={showOffRamp} onClose={() => setShowOffRamp(false)} />
-      {kind === 'passkey' && (
-        <RecoverySheet open={showRecovery} onClose={() => setShowRecovery(false)} onEnabled={() => setRecoveryOn(true)} />
-      )}
+      {/* Sheets: code loads on first open */}
+      <Suspense fallback={null}>
+        {everSend && (
+          <SendSheet
+            open={showSend}
+            onClose={() => setShowSend(false)}
+            address={address}
+            balance={balance}
+            onSuccess={() => { void refetch() }}
+          />
+        )}
+        {everReceive && (
+          <ReceiveSheet
+            open={showReceive}
+            onClose={() => setShowReceive(false)}
+            address={address}
+            displayName={displayName}
+          />
+        )}
+        {everOffRamp && <OffRampSheet open={showOffRamp} onClose={() => setShowOffRamp(false)} />}
+        {kind === 'passkey' && everRecovery && (
+          <RecoverySheet open={showRecovery} onClose={() => setShowRecovery(false)} onEnabled={() => setRecoveryOn(true)} />
+        )}
+      </Suspense>
     </div>
   )
 }

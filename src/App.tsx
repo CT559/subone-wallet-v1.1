@@ -3,13 +3,15 @@
  * Landing: logo + features + ConnectKit button + lang/theme controls.
  * After connect: WalletHome.
  */
+import { Suspense, lazy } from 'react'
 import { Zap, DollarSign, Shield } from 'lucide-react'
 import WalletHome from './components/WalletHome'
 import TopBar from './components/TopBar'
-import PayPage from './components/PayPage'
 import AuthButtons from './components/AuthButtons'
 import { useActiveWallet } from './lib/activeWallet'
 import { useT } from './i18n'
+
+const PayPage = lazy(() => import('./components/PayPage'))
 
 const spectral = 'linear-gradient(90deg,#5fbeff,#af8ff4,#f05c6b,#ffcd83,#7ef1b3)'
 
@@ -90,7 +92,7 @@ function Landing() {
 
 export default function App() {
   const { address, ready } = useActiveWallet()
-  if (window.location.pathname.replace(/\/+$/, '') === '/pay') return <PayPage />
+  if (window.location.pathname.replace(/\/+$/, '') === '/pay') return <Suspense fallback={null}><PayPage /></Suspense>
   if (!ready) return <div className="min-h-dvh" style={{ background: 'var(--bg-gradient)' }} />
   if (!address) return <Landing />
   return <WalletHome address={address} />

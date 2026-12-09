@@ -2,7 +2,7 @@
  * EscrowDashboard — jobs escrow của freelancer và client.
  * Job data is fetched in one batched read (not one request per card) to stay within RPC rate limits.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useReadContract, useReadContracts } from 'wagmi'
 import { erc20Abi } from 'viem'
 import { motion } from 'framer-motion'
@@ -10,7 +10,9 @@ import { Plus, RefreshCw, ArrowUpRight, ArrowDownLeft, Clock } from 'lucide-reac
 import { getUsdc } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
 import { SUBONE_ESCROW, JOB_STATUS_LABEL, JOB_STATUS_COLOR, JOB_STATUS_TEXT } from '@/contracts'
-import { useT, type TKeys } from '@/i18n'
+import { useT, useLang, type TKeys } from '@/i18n'
+import { useNowSec } from '@/hooks/useNowSec'
+import { formatTimeLeft, urgencyOf } from '@/lib/timeLeft'
 import CreateJobSheet from './CreateJobSheet'
 import JobDetailSheet from './JobDetailSheet'
 import ClaimBanner from './ClaimBanner'
@@ -20,15 +22,6 @@ const MAX_JOBS_SHOWN = 50
 
 function formatAddr(addr: string) { return `${addr.slice(0, 6)}…${addr.slice(-4)}` }
 function formatAmount(raw: bigint) { return Amount.fromRaw(raw, usdcDecimalsFor(ARC_CHAIN_ID)).toFixed(2) }
-
-function useNowSec() {
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
-  useEffect(() => {
-    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 30_000)
-    return () => clearInterval(id)
-  }, [])
-  return now
-}
 
 interface Props { address: string }
 
@@ -176,6 +169,9 @@ function JobCard({ job, tab, now, onSelect }: { job: JobData; tab: 'freelancer' 
   const statusKey = JOB_STATUS_LABEL[job.status]
   const counterparty = tab === 'freelancer' ? job.client : job.freelancer
   const isAutoReleaseReady = now >= Number(job.autoReleaseAt)
+  const { lang } = useLang()
+  const secondsLeft = Number(job.autoReleaseAt) - now
+  const urgency = urgencyOf(secondsLeft)
 
   return (
     <motion.button
@@ -199,6 +195,12 @@ function JobCard({ job, tab, now, onSelect }: { job: JobData; tab: 'freelancer' 
             {isAutoReleaseReady && job.status <= 2 && (
               <span className="flex items-center gap-0.5 text-[10px]" style={{ color: '#c47c00' }}>
                 <Clock className="size-2.5" /> {t('escrowAutoReleaseReady')}
+              </span>
+            )}
+            {!isAutoReleaseReady && job.status >= 1 && job.status <= 2 && (
+              <span className="flex items-center gap-0.5 text-[10px] font-semibold"
+                style={{ color: urgency === 'urgent' ? '#a03020' : urgency === 'soon' ? '#c47c00' : 'var(--subtle)' }}>
+                <Clock className="size-2.5" /> {t('escrowTimeLeft').replace('{time}', formatTimeLeft(secondsLeft, lang))}
               </span>
             )}
           </div>

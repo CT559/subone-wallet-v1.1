@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAccount, useDisconnect } from 'wagmi'
 import type { SmartAccount } from 'viem/account-abstraction'
-import { clearCredential, restoreSession } from '@/wallet'
+import { clearCredential, loadCredential } from '@/lib/passkeyStore'
 
 export type WalletKind = 'eoa' | 'passkey'
 
@@ -33,7 +33,7 @@ export function ActiveWalletProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    void restoreSession().then((account) => {
+    void (loadCredential() ? import('@/wallet').then((m) => m.restoreSession()) : Promise.resolve(null)).then((account) => {
       if (cancelled) return
       setPasskeyAccount(account)
       setRestoring(false)

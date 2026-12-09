@@ -15,16 +15,20 @@ import { english, generateMnemonic, mnemonicToAccount } from 'viem/accounts'
 import { validateMnemonic } from 'bip39'
 import { arcTestnet } from 'viem/chains'
 import { createBundlerClient, toWebAuthnAccount } from 'viem/account-abstraction'
-import type { P256Credential, SmartAccount } from 'viem/account-abstraction'
+import type { SmartAccount } from 'viem/account-abstraction'
 
-const CRED_KEY = 'subone_passkey_credential'
+import {
+  CLIENT_KEY as clientKey,
+  CLIENT_URL as clientUrl,
+  RECOVERY_FLAG,
+  clearCredential,
+  isPasskeyConfigured,
+  isRecoveryEnabled,
+  loadCredential,
+  saveCredential,
+} from '@/lib/passkeyStore'
 
-const clientKey = (import.meta.env.VITE_CLIENT_KEY as string | undefined) ?? ''
-// The Circle Modular Wallets endpoint is a fixed public URL; the env var only overrides it.
-const DEFAULT_CLIENT_URL = 'https://modular-sdk.circle.com/v1/rpc/w3s/buidl'
-const clientUrl = (import.meta.env.VITE_CLIENT_URL as string | undefined) || DEFAULT_CLIENT_URL
-
-export const isPasskeyConfigured = clientKey.length > 0 && clientUrl.length > 0
+export { clearCredential, isPasskeyConfigured, isRecoveryEnabled, loadCredential, saveCredential }
 
 export interface TxCall {
   to: `0x${string}`
@@ -51,26 +55,6 @@ let cached: ReturnType<typeof clients> | null = null
 function getClients() {
   cached ??= clients()
   return cached
-}
-
-// ── Credential persistence ────────────────────────────────────────────────────
-// The credential holds the passkey id and PUBLIC key only. The private key never
-// leaves the device and every signature needs a biometric prompt.
-export function saveCredential(cred: P256Credential) {
-  localStorage.setItem(CRED_KEY, JSON.stringify(cred))
-}
-
-export function loadCredential(): P256Credential | null {
-  try {
-    const raw = localStorage.getItem(CRED_KEY)
-    return raw ? (JSON.parse(raw) as P256Credential) : null
-  } catch {
-    return null
-  }
-}
-
-export function clearCredential() {
-  localStorage.removeItem(CRED_KEY)
 }
 
 /**
@@ -157,8 +141,6 @@ export async function sendUserOperationCalls(
 // ── Recovery phrase (BIP-39) ─────────────────────────────────────────────────
 // The phrase is shown once and never stored by the app. Only the recovery ADDRESS derived
 // from it is registered onchain; a flag in localStorage remembers that this was done.
-const RECOVERY_FLAG = 'subone_recovery_enabled'
-
 export function normalizePhrase(phrase: string): string {
   return phrase.trim().toLowerCase().split(/\s+/).join(' ')
 }
@@ -169,10 +151,6 @@ export function generateRecoveryPhrase(): string {
 
 export function isValidRecoveryPhrase(phrase: string): boolean {
   return validateMnemonic(normalizePhrase(phrase))
-}
-
-export function isRecoveryEnabled(address: string): boolean {
-  return localStorage.getItem(`${RECOVERY_FLAG}:${address.toLowerCase()}`) === '1'
 }
 
 async function waitForOp(hash: `0x${string}`) {

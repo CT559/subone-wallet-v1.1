@@ -10,7 +10,7 @@ import { sendTransaction, waitForTransactionReceipt } from 'wagmi/actions'
 import { useActiveWallet } from '@/lib/activeWallet'
 import { useLang } from '@/i18n'
 import { describeTxError } from '@/lib/txError'
-import { sendUserOperationCalls, type CallsResult, type TxCall } from '@/wallet'
+import type { CallsResult, TxCall } from '@/wallet'
 
 const ARC_CHAIN_ID = 5042002
 
@@ -34,6 +34,7 @@ export function useSendCalls() {
     try {
       if (kind === 'passkey' && passkeyAccount) {
         setPhase('signing')
+        const { sendUserOperationCalls } = await import('@/wallet')
         return await sendUserOperationCalls(passkeyAccount, calls, () => setPhase('confirming'))
       }
       if (kind === 'eoa') {

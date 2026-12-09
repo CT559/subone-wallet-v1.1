@@ -2,7 +2,7 @@
  * PayPage — what a client sees when they open a freelancer's payment link (/pay?...).
  * Reviews the invoice, connects a wallet and locks USDC in the SubOne escrow contract.
  */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useReadContract, useReadContracts } from 'wagmi'
 import { erc20Abi } from 'viem'
 import { motion } from 'framer-motion'
@@ -13,7 +13,7 @@ import AuthButtons from './AuthButtons'
 import EscrowSteps from './EscrowSteps'
 import { useActiveWallet } from '@/lib/activeWallet'
 import { SUBONE_ESCROW } from '@/contracts'
-import { getUsdc, buildTxExplorerUrl } from '@/onchain-facts'
+import { getUsdc, buildTxExplorerUrl, buildAddressExplorerUrl } from '@/onchain-facts'
 import { parseUsdc, formatUsdc } from '@/onchain-money'
 import { useT } from '@/i18n'
 import { parsePayParams, refToBytes32, type PayRequest } from '@/lib/payLink'
@@ -79,7 +79,7 @@ function Invoice({ request }: { request: PayRequest }) {
   const bps = feeBps ?? 50n
   const fee = (amountRaw * bps) / 10_000n
   const net = amountRaw - fee
-  const short = `${request.freelancer.slice(0, 8)}…${request.freelancer.slice(-6)}`
+  const [verified, setVerified] = useState(false)
   const isSelf = !!address && address.toLowerCase() === request.freelancer.toLowerCase()
   const insufficient = balanceRaw !== undefined && balanceRaw < amountRaw
   const busy = pay.phase === 'approving' || pay.phase === 'creating'
@@ -124,7 +124,11 @@ function Invoice({ request }: { request: PayRequest }) {
       </div>
 
       <div className="rounded-3xl p-5 space-y-3" style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}>
-        <Row label={t('payFrom')} value={<span className="mono text-xs">{short}</span>} />
+        <Row label={t('payFrom')} value={
+          <a href={buildAddressExplorerUrl(ARC_CHAIN_ID, request.freelancer)} target="_blank" rel="noopener noreferrer"
+            className="mono text-[11px] text-right break-all underline decoration-dotted" style={{ color: 'var(--ink)' }}>
+            {request.freelancer}
+          </a>} />
         <Row label={t('payNoteLabel')} value={<span className="text-sm text-right text-pretty">{request.note || t('payNoNote')}</span>} />
         <div className="h-px" style={{ background: 'var(--border)' }} />
         <Row label={t('payAmountLabel')} value={<span className="tabular-nums font-semibold">{request.amount} USDC</span>} />
@@ -167,7 +171,12 @@ function Invoice({ request }: { request: PayRequest }) {
             </p>
           )}
           {insufficient && <Notice>{t('payInsufficient')}</Notice>}
-          <button onClick={onPay} disabled={busy || insufficient || !!pay.errorText}
+          <label className="flex items-start gap-2.5 rounded-2xl p-3 cursor-pointer" style={{ background: 'var(--surface-muted)' }}>
+            <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+            <span className="text-xs text-pretty" style={{ color: 'var(--ink-2)' }}>{t('payVerify')}</span>
+          </label>
+          <button onClick={onPay} disabled={busy || insufficient || !verified || !!pay.errorText}
             className="w-full min-h-12 rounded-2xl py-4 font-semibold text-white flex items-center justify-center gap-2 disabled:opacity-40"
             style={{ background: 'var(--accent-gradient)' }}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : <TokenUSDC variant="branded" size={18} />}

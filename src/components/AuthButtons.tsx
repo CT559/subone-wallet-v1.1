@@ -1,16 +1,19 @@
 /**
  * AuthButtons — the two ways in: Passkey (Face ID / fingerprint) or a browser wallet.
  */
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { ConnectKitButton } from 'connectkit'
 import { Fingerprint, Wallet } from 'lucide-react'
-import PasskeySheet from './PasskeySheet'
-import { loadCredential } from '@/wallet'
+import { useEverOpen } from '@/hooks/useEverOpen'
+
+const PasskeySheet = lazy(() => import('./PasskeySheet'))
+import { loadCredential } from '@/lib/passkeyStore'
 import { useT } from '@/i18n'
 
 export default function AuthButtons({ connectLabel }: { connectLabel?: string }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const everOpen = useEverOpen(open)
 
   return (
     <div className="flex flex-col gap-3">
@@ -34,7 +37,9 @@ export default function AuthButtons({ connectLabel }: { connectLabel?: string })
         )}
       </ConnectKitButton.Custom>
 
-      <PasskeySheet open={open} onClose={() => setOpen(false)} initialMode={loadCredential() ? 'login' : 'register'} />
+      <Suspense fallback={null}>
+        {everOpen && <PasskeySheet open={open} onClose={() => setOpen(false)} initialMode={loadCredential() ? 'login' : 'register'} />}
+      </Suspense>
     </div>
   )
 }

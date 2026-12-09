@@ -76,3 +76,9 @@ SubOne is a USDC wallet and escrow for Vietnamese freelancers receiving internat
 bun install
 bun run dev
 ```
+
+## Cập nhật 09/12/2026
+- Tách mã: `src/lib/passkeyStore.ts` (nhẹ, không import SDK Circle) và `src/wallet.ts` (nặng, nạp động). Các sheet nạp khi mở lần đầu (`useEverOpen`).
+- Hợp đồng `0x31c7…06ad` đã xác minh trên explorer (blockscout, solc 0.8.28, optimizer 200, cancun).
+- `InvoiceExport` escape mọi trường và có CSP, vì mô tả job là dữ liệu công khai onchain.
+- CI: `.github/workflows/ci.yml`. Headers bảo mật: `vercel.json`. CSP đầy đủ chưa bật (cần thử Report-Only với ConnectKit trước).

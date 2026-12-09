@@ -5,14 +5,17 @@ import { useState } from 'react'
 import { useReadContract } from 'wagmi'
 import { encodeFunctionData } from 'viem'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, CheckCircle2, AlertTriangle, Clock, ArrowUpRight, Loader2, Shield, User, Briefcase, Calendar } from 'lucide-react'
+import { X, CheckCircle2, AlertTriangle, Clock, ArrowUpRight, Loader2, Shield, User, Briefcase, Calendar, FileText } from 'lucide-react'
 import { TokenUSDC } from '@web3icons/react'
 import { buildTxExplorerUrl, buildAddressExplorerUrl } from '@/onchain-facts'
 import { Amount, usdcDecimalsFor } from '@/onchain-money'
 import { SUBONE_ESCROW, JOB_STATUS_LABEL, JOB_STATUS_COLOR, JOB_STATUS_TEXT } from '@/contracts'
 import { toast } from 'sonner'
-import { useT, type TKeys } from '@/i18n'
+import InvoiceExport, { type InvoiceData } from './InvoiceExport'
+import { useT, useLang, type TKeys } from '@/i18n'
 import { useSendCalls } from '@/hooks/useSendCalls'
+import { useNowSec } from '@/hooks/useNowSec'
+import { formatTimeLeft, urgencyOf } from '@/lib/timeLeft'
 
 const ARC_CHAIN_ID = 5042002
 const spectral = 'linear-gradient(90deg, #5fbeff, #af8ff4, #f05c6b, #ffcd83, #7ef1b3)'
@@ -29,7 +32,9 @@ type TFn = ReturnType<typeof useT>
 
 export default function JobDetailSheet({ jobId, open, onClose, viewerAddress, onAction }: Props) {
   const t = useT()
-  const [nowSec] = useState(() => Math.floor(Date.now() / 1000))
+  const nowSec = useNowSec()
+  const { lang } = useLang()
+  const [showInvoice, setShowInvoice] = useState(false)
   const { send, phase, error: sendError } = useSendCalls()
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>()
   const isPending = phase === 'signing'
@@ -92,8 +97,21 @@ export default function JobDetailSheet({ jobId, open, onClose, viewerAddress, on
   const isDisputeWindowOpen = nowSec < Number(j.autoReleaseAt)
   const feeAmt = formatAmount(j.amount * j.feeBpsAtCreation / 10000n)
   const netAmt = formatAmount(j.amount - (j.amount * j.feeBpsAtCreation / 10000n))
+  const invoice: InvoiceData = {
+    invoiceNumber: `SO-${String(j.jobId).padStart(5, '0')}`,
+    date: formatDate(j.createdAt),
+    freelancer: j.freelancer,
+    client: j.client,
+    description: j.description,
+    grossUsdc: formatAmount(j.amount),
+    feeUsdc: feeAmt,
+    netUsdc: netAmt,
+    feePercent: (Number(j.feeBpsAtCreation) / 100).toString(),
+    contract: SUBONE_ESCROW.address,
+  }
 
   return (
+    <>
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 flex items-end justify-center"
@@ -162,6 +180,16 @@ export default function JobDetailSheet({ jobId, open, onClose, viewerAddress, on
                 <PartyCard role="Freelancer" addr={j.freelancer} isMe={isFreelancer} icon={<Briefcase className="size-3.5" />} youLabel={t('jobYou')} />
               </div>
 
+              {/* Deadline warning */}
+              {(j.status === 1 || j.status === 2) && !isAutoReleaseReady && (isClient || isFreelancer) && (
+                <DeadlineNotice
+                  secondsLeft={Number(j.autoReleaseAt) - nowSec}
+                  text={(isClient ? t('jobDeadlineClient') : t('jobDeadlineFreelancer'))
+                    .replace('{time}', formatTimeLeft(Number(j.autoReleaseAt) - nowSec, lang))}
+                  emphasize={isClient}
+                />
+              )}
+
               {/* Timeline */}
               <div className="rounded-2xl p-3.5 mb-4 space-y-1.5" style={{ background: 'var(--surface-muted)' }}>
                 <TimeRow icon={<Calendar className="size-3.5" />} label={t('jobCreatedAt')} value={formatDate(j.createdAt)} />
@@ -190,6 +218,15 @@ export default function JobDetailSheet({ jobId, open, onClose, viewerAddress, on
                 </div>
               )}
 
+              {/* Invoice (finished jobs) */}
+              {j.status === 4 && (
+                <button onClick={() => setShowInvoice(true)}
+                  className="w-full min-h-11 mb-3 rounded-2xl py-3 text-sm font-semibold flex items-center justify-center gap-2"
+                  style={{ background: 'var(--surface-muted)', color: 'var(--ink)', border: '1.5px solid var(--border)' }}>
+                  <FileText className="size-4" /> {t('invoiceExport')}
+                </button>
+              )}
+
               {/* Actions */}
               <ActionButtons
                 status={j.status} isClient={isClient} isFreelancer={isFreelancer}
@@ -208,6 +245,8 @@ export default function JobDetailSheet({ jobId, open, onClose, viewerAddress, on
         </motion.div>
       )}
     </AnimatePresence>
+    <InvoiceExport open={showInvoice} onClose={() => setShowInvoice(false)} invoice={invoice} />
+    </>
   )
 }
 
@@ -299,6 +338,22 @@ function TimeRow({ icon, label, value, highlight, readyLabel }: { icon: React.Re
       <span className="text-xs font-semibold" style={{ color: highlight ? '#c47c00' : 'var(--ink-2)' }}>
         {value} {highlight && readyLabel}
       </span>
+    </div>
+  )
+}
+
+function DeadlineNotice({ secondsLeft, text, emphasize }: { secondsLeft: number; text: string; emphasize: boolean }) {
+  const urgency = urgencyOf(secondsLeft)
+  const alert = emphasize && urgency !== 'normal'
+  const tone = urgency === 'urgent' && emphasize
+    ? { bg: 'rgba(200,60,40,0.10)', fg: '#a03020' }
+    : alert
+      ? { bg: 'rgba(196,124,0,0.12)', fg: '#8a5600' }
+      : { bg: 'var(--surface-muted)', fg: 'var(--muted)' }
+  return (
+    <div className="rounded-2xl p-3 mb-4 flex items-start gap-2.5" style={{ background: tone.bg }} role={alert ? 'alert' : undefined}>
+      <Clock className="size-4 mt-0.5 shrink-0" style={{ color: tone.fg }} />
+      <p className="text-xs leading-relaxed" style={{ color: tone.fg }}>{text}</p>
     </div>
   )
 }
