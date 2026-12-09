@@ -18,6 +18,8 @@ import { isRecoveryEnabled } from '@/lib/passkeyStore'
 import { useJobNotifications } from '@/hooks/useJobNotifications'
 
 import TxHistory from './TxHistory'
+import { LOGO_ICON } from '@/assets/logoIcon'
+import { asciiName } from '@/lib/displayName'
 import { useEverOpen } from '@/hooks/useEverOpen'
 
 const SendSheet = lazy(() => import('./SendSheet'))
@@ -63,7 +65,8 @@ export default function WalletHome({ address }: Props) {
   useEffect(() => { void refetch() }, [blockNum, refetch])
 
   const balance = balData ? formatUsdc(balData.value) : '—'
-  const displayName = localStorage.getItem('subone_display_name') ?? ''
+  const storedName = localStorage.getItem('subone_display_name') ?? ''
+  const displayName = lang === 'en' ? asciiName(storedName) : storedName
   const explorerUrl = buildAddressExplorerUrl(ARC_CHAIN_ID, address)
 
   async function copyAddress() {
@@ -89,7 +92,7 @@ export default function WalletHome({ address }: Props) {
           <div className="w-11 h-11 relative rounded-2xl overflow-hidden flex-shrink-0 shadow-md flex items-center justify-center"
             style={{ background: 'var(--accent-gradient)' }}>
             <span className="absolute inset-0 flex items-center justify-center text-white font-bold text-sm display" aria-hidden="true">S1</span>
-            <img src="/logo-icon.png" alt="SubOne" width={44} height={44}
+            <img src={LOGO_ICON} alt="SubOne" width={44} height={44}
               className="relative w-full h-full object-cover"
               onError={e => { (e.currentTarget).style.display = 'none' }} />
           </div>

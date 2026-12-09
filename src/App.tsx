@@ -10,6 +10,7 @@ import TopBar from './components/TopBar'
 import AuthButtons from './components/AuthButtons'
 import { useActiveWallet } from './lib/activeWallet'
 import { useT } from './i18n'
+import { LOGO_FULL } from './assets/logoFull'
 
 const PayPage = lazy(() => import('./components/PayPage'))
 
@@ -38,7 +39,7 @@ function Landing() {
             style={{ background: 'var(--accent-gradient)', padding: '2px' }}>
             <div className="w-full h-full rounded-3xl overflow-hidden flex items-center justify-center bg-white">
               <img
-                src="/Logo-SubOne.png"
+                src={LOGO_FULL}
                 alt="SubOne"
                 className="w-full h-full object-contain"
                 onError={e => {
